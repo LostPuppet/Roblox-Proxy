@@ -32,6 +32,7 @@ app.get("/userinfo/:userId", async (req, res) => {
         const avatarValue = priceResults.reduce((total, item) => {
             if (!item) return total;
             const value = item.RecentAveragePrice || item.PriceInRobux || 0;
+            if (value === 0) return total; // skip worthless items entirely
             return total + value;
         }, 0);
 
