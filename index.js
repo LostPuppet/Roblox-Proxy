@@ -42,4 +42,44 @@ app.get("/userinfo/:userId", async (req, res) => {
     }
 });
 
+// Debug endpoint to see exactly what items a user is wearing and their values
+app.get("/avatardebug/:userId", async (req, res) => {
+    const userId = req.params.userId;
+    try {
+        const avatarRes = await fetch(`https://avatar.roblox.com/v1/users/${userId}/avatar`);
+        const avatarData = await avatarRes.json();
+
+        const assetIds = avatarData.assets ? avatarData.assets.map(a => a.id) : [];
+
+        const priceResults = await Promise.all(
+            assetIds.map(id =>
+                fetch(`https://economy.roblox.com/v2/assets/${id}/details`)
+                    .then(r => r.json())
+                    .catch(() => null)
+            )
+        );
+
+        // Return full detail on every item so we can see what's happening
+        const items = priceResults.map(item => {
+            if (!item) return null;
+            return {
+                name: item.Name,
+                assetId: item.AssetId,
+                price: item.PriceInRobux,
+                rap: item.RecentAveragePrice,
+                isLimited: item.IsLimited,
+                isLimitedUnique: item.IsLimitedUnique,
+                isForSale: item.IsForSale,
+                assetType: item.AssetTypeId
+            };
+        }).filter(Boolean);
+
+        res.json({ userId, itemCount: items.length, items });
+
+    } catch (err) {
+        res.status(500).json({ error: "Failed", details: err.message });
+    }
+});
+
+
 app.listen(PORT, () => console.log("Proxy running on port " + PORT));
